@@ -70,7 +70,7 @@ const HOURS = {
 /* ---- species ---- */
 const SPECIES = [
   {
-    id: "deer", name: "White-tailed deer", short: "Deer", wiki: "White-tailed_deer", big: true,
+    id: "deer", name: "White-tailed deer", short: "Deer", wiki: "White-tailed_deer", media: { terms: ["Odocoileus virginianus","white-tailed deer"] }, big: true,
     hours: "standard", ecall: false,
     ecallNote: "Electronic or recorded calls are illegal for deer. Mouth grunt tubes, bleat cans and rattling antlers are fine.",
     limits: "Season & possession: 6 deer, no more than 2 antlered. No daily limit.",
@@ -90,7 +90,7 @@ const SPECIES = [
     ],
   },
   {
-    id: "bear", name: "American black bear", short: "Black bear", wiki: "American_black_bear", big: true,
+    id: "bear", name: "American black bear", short: "Black bear", wiki: "American_black_bear", media: { terms: ["Ursus americanus","black bear"] }, big: true,
     hours: "standard", ecall: false,
     ecallNote: "Electronic or recorded calls are illegal for bear.",
     limits: "1 per day, 1 per season. A Bear E-stamp on your Big Game Harvest Report Card is required.",
@@ -109,7 +109,7 @@ const SPECIES = [
     ],
   },
   {
-    id: "turkey", name: "Wild turkey", short: "Turkey", wiki: "Wild_turkey", big: true,
+    id: "turkey", name: "Wild turkey", short: "Turkey", wiki: "Wild_turkey", media: { terms: ["Meleagris gallopavo","wild turkey"] }, big: true,
     hours: "standard", ecall: false,
     ecallNote: "Electronic or recorded calls are illegal for turkey. Box, slate and mouth calls are fine.",
     limits: "1 per day, 2 per season (bearded or male birds only). Only 1 may be taken during the youth season.",
@@ -128,7 +128,7 @@ const SPECIES = [
     ],
   },
   {
-    id: "hog", name: "Feral swine", short: "Feral hog", wiki: "Feral_pig", big: false,
+    id: "hog", name: "Feral swine", short: "Feral hog", wiki: "Feral_pig", media: { terms: ["Sus scrofa","wild boar","feral pig"] }, big: false,
     hours: "night", ecall: true,
     ecallNote: "Electronic and recorded calls are legal for feral swine.",
     limits: "No closed season on private land. No daily, season or possession limits. Night hunting with lights is allowed.",
@@ -147,7 +147,7 @@ const SPECIES = [
     ],
   },
   {
-    id: "coyote", name: "Coyote", short: "Coyote", wiki: "Coyote", big: false,
+    id: "coyote", name: "Coyote", short: "Coyote", wiki: "Coyote", media: { terms: ["Canis latrans","coyote"], sounds: [{ url: "https://acousticatlas.org/acoustic-atlas/objects/aa0001814.mp3", title: "Coyote howl, Grand Teton National Park", credit: "National Park Service (public domain), via Acoustic Atlas", page: "https://acousticatlas.org/item/1814" }, { url: "https://acousticatlas.org/acoustic-atlas/objects/aa0000797.mp3", title: "Coyotes howling, Mojave National Preserve", credit: "National Park Service (public domain), via Acoustic Atlas", page: "https://acousticatlas.org/item/797" }] }, big: false,
     hours: "night", ecall: true,
     ecallNote: "Electronic and recorded calls are legal for coyotes.",
     limits: "No closed season on private land. No daily, season or possession limits.",
@@ -165,7 +165,7 @@ const SPECIES = [
     ],
   },
   {
-    id: "squirrel", name: "Gray squirrel", short: "Squirrel", wiki: "Eastern_gray_squirrel", big: false,
+    id: "squirrel", name: "Gray squirrel", short: "Squirrel", wiki: "Eastern_gray_squirrel", media: { terms: ["Sciurus carolinensis","gray squirrel"] }, big: false,
     hours: "standard", ecall: false,
     ecallNote: "Electronic calls are illegal for squirrel.",
     limits: "Gray and red squirrel: 8 per day. Fox squirrel: 1 per day, 2 in possession, 10 per season (season ends Jan 31).",
@@ -183,7 +183,7 @@ const SPECIES = [
     ],
   },
   {
-    id: "rabbit", name: "Eastern cottontail", short: "Rabbit", wiki: "Eastern_cottontail", big: false,
+    id: "rabbit", name: "Eastern cottontail", short: "Rabbit", wiki: "Eastern_cottontail", media: { terms: ["Sylvilagus floridanus","cottontail"] }, big: false,
     hours: "standard", ecall: false,
     ecallNote: "Electronic calls are illegal for rabbit.",
     limits: "5 per day.",
@@ -201,7 +201,7 @@ const SPECIES = [
     ],
   },
   {
-    id: "grouse", name: "Ruffed grouse", short: "Grouse", wiki: "Ruffed_grouse", big: false,
+    id: "grouse", name: "Ruffed grouse", short: "Grouse", wiki: "Ruffed_grouse", media: { terms: ["Bonasa umbellus","ruffed grouse"] }, big: false,
     hours: "standard", ecall: false,
     ecallNote: "Electronic calls are illegal for grouse.",
     limits: "3 per day, 6 in possession, 30 per season.",
@@ -219,7 +219,7 @@ const SPECIES = [
     ],
   },
   {
-    id: "quail", name: "Northern bobwhite", short: "Quail", wiki: "Northern_bobwhite", big: false,
+    id: "quail", name: "Northern bobwhite", short: "Quail", wiki: "Northern_bobwhite", media: { terms: ["Colinus virginianus","bobwhite"] }, big: false,
     hours: "standard", ecall: false,
     ecallNote: "Electronic calls are illegal for quail.",
     limits: "6 per day, 12 in possession.",
@@ -237,7 +237,7 @@ const SPECIES = [
     ],
   },
   {
-    id: "dove", name: "Mourning dove", short: "Dove", wiki: "Mourning_dove", big: false,
+    id: "dove", name: "Mourning dove", short: "Dove", wiki: "Mourning_dove", media: { terms: ["Zenaida macroura","mourning dove"] }, big: false,
     hours: "migratory", ecall: false, migratory: true,
     ecallNote: "Electronic calls are illegal for all migratory birds, including dove.",
     limits: "15 per day (mourning and white-winged combined). HIP certification required. Plugged shotgun (3 shells max).",
@@ -255,7 +255,7 @@ const SPECIES = [
     ],
   },
   {
-    id: "duck", name: "Ducks", short: "Ducks", wiki: "Mallard", big: false,
+    id: "duck", name: "Ducks", short: "Ducks", wiki: "Mallard", media: { terms: ["Anas platyrhynchos","Aix sponsa","mallard"] }, big: false,
     hours: "migratory", ecall: false, migratory: true,
     ecallNote: "Electronic calls are illegal for ducks. Mouth calls only.",
     limits: "6 per day total: no more than 4 mallards (2 hens), 3 wood ducks, 2 black ducks (after Nov 21), 3 pintails, 2 redheads, 2 canvasbacks, 1 scaup before Jan 8 and 2 after. HIP, a federal duck stamp, the NC waterfowl privilege and non-toxic shot are required.",
@@ -273,7 +273,7 @@ const SPECIES = [
     ],
   },
   {
-    id: "goose", name: "Canada goose", short: "Goose", wiki: "Canada_goose", big: false,
+    id: "goose", name: "Canada goose", short: "Goose", wiki: "Canada_goose", media: { terms: ["Branta canadensis","Canada goose"] }, big: false,
     hours: "migratory", ecall: false, migratory: true,
     ecallNote: "Electronic calls are illegal for geese, except during the September season west of U.S. 17, when they are allowed.",
     limits: "Regular season: 5 per day in the Resident Population zone. September season: 15 per day. HIP and non-toxic shot are required.",

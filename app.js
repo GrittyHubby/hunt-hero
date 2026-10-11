@@ -132,16 +132,16 @@ async function weather(){
   if(wxCache && wxCache.key === key && Date.now() - wxCache.t < 10*60000) return wxCache.data;
   if(!pointsCache){
     const p = await getJSON(`https://api.weather.gov/points/${S.lat.toFixed(4)},${S.lon.toFixed(4)}`);
-    pointsCache = {hourly: p.properties.forecastHourly, stations: p.properties.observationStations};
+    pointsCache = {hourly: p.properties.forecastHourly, daily: p.properties.forecast, stations: p.properties.observationStations};
   }
-  const hr = await getJSON(pointsCache.hourly);
+  const [hr, daily] = await Promise.all([getJSON(pointsCache.hourly), getJSON(pointsCache.daily).catch(() => null)]);
   let obs = null;
   try{
     const st = await getJSON(pointsCache.stations);
     const id = st.features && st.features[0] && st.features[0].properties.stationIdentifier;
     if(id){ const o = await getJSON(`https://api.weather.gov/stations/${id}/observations?limit=12`); obs = o.features || []; }
   }catch(e){}
-  const data = {periods: hr.properties.periods, obs};
+  const data = {periods: hr.properties.periods, obs, daily: daily ? daily.properties.periods : []};
   wxCache = {key, t: Date.now(), data};
   return data;
 }
@@ -248,7 +248,7 @@ async function renderToday(){
   const W = el("div","card"); W.append(el("div","empty","Loading the National Weather Service forecast…")); v.append(W);
   const C = el("div","stats"); v.append(C);
   try{
-    const {periods, obs} = await weather();
+    const {periods, obs, daily} = await weather();
     if(current !== "today") return;
     const p0 = periods[0], from = DIRS[p0.windDirection] ?? 0, mph = mphOf(p0.windSpeed);
     W.textContent = "";
@@ -274,13 +274,37 @@ async function renderToday(){
     C.append(stat("Temp", `${p0.temperature}°`, p0.shortForecast));
     C.append(stat("Pressure", pt ? pt.now.toFixed(2) : "–", pt ? `${pt.trend} (3 h)` : "no station data"));
     C.append(stat("Moon", `${m.glyph} ${m.illum}%`, m.name));
-    if(pop != null && pop >= 40) v.append(Object.assign(el("div","fine"), {textContent: `Rain chance ${pop}% this hour.`}));
+    if(daily && daily.length) v.append(forecastCard(daily));
   }catch(e){
     W.textContent = ""; W.append(el("div","empty","Couldn't reach the National Weather Service. Check your signal, then reopen this tab."));
     const m = moon(now); const d = el("div","stat"); d.append(el("small",null,"Moon"), el("b",null,`${m.glyph} ${m.illum}%`), el("span",null,m.name)); C.append(d);
   }
   v.append(reportCard());
   v.append(sourcesNote());
+}
+function wxIcon(p){
+  const f = (p.shortForecast || "").toLowerCase();
+  if(/thunder/.test(f)) return "⛈"; if(/snow|flurr/.test(f)) return "❄"; if(/sleet|freezing|ice/.test(f)) return "🧊";
+  if(/rain|shower|drizzle/.test(f)) return "🌧"; if(/fog|haze|mist/.test(f)) return "🌫";
+  if(/partly|mostly sunny|mostly clear/.test(f)) return p.isDaytime ? "⛅" : "☁";
+  if(/cloud|overcast/.test(f)) return "☁"; return p.isDaytime ? "☀" : "🌙";
+}
+function forecastCard(daily){
+  const frag = document.createDocumentFragment();
+  frag.append(el("h2","sec","Forecast"));
+  const c = el("div","card fc");
+  for(const p of daily.slice(0, 8)){
+    const d = document.createElement("details"); d.className = "fcrow";
+    const s = document.createElement("summary");
+    const pop = p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value;
+    s.append(el("span","fcname",p.name), el("span","fcico",wxIcon(p)), el("span","fctemp mono",`${p.temperature}°`),
+      el("span","fcdesc",p.shortForecast), el("span","fcmeta mono",[pop ? `💧${pop}%` : "", `${p.windDirection || ""} ${mphOf(p.windSpeed)}`].filter(Boolean).join("  ")));
+    d.append(s, el("p","fcdetail",p.detailedForecast));
+    c.append(d);
+  }
+  c.append(el("div","fine","Tap a period for the full NWS forecast."));
+  frag.append(c);
+  return frag;
 }
 function reportCard(){
   const c = el("div","card");
@@ -301,45 +325,65 @@ function sourcesNote(){
 }
 
 /* ---------- species media (Wikipedia / Wikimedia Commons / Wikidata) ---------- */
-const MEDIA = load("hh_media_v1", {});
+const MEDIA = load("hh_media_v2", {});
 const stripTags = s => { const d = document.createElement("div"); d.innerHTML = s || ""; return (d.textContent || "").trim(); };
+const creditOf = m => [stripTags(m.Artist && m.Artist.value), m.LicenseShortName && m.LicenseShortName.value].filter(Boolean).join(" · ");
+const cleanTitle = t => t.replace(/^File:/, "").replace(/\.[a-z0-9]+$/i, "").replace(/[_]+/g, " ");
+function commonsAudio(page){
+  const vi = page.videoinfo && page.videoinfo[0]; if(!vi) return null;
+  const ders = vi.derivatives || [], mp3 = ders.find(d => /mp3|mpeg/.test((d.type || "") + (d.transcodekey || "")));
+  return {url: (mp3 && mp3.src) || vi.url, type: mp3 ? "audio/mpeg" : "", title: cleanTitle(page.title), credit: creditOf(vi.extmetadata || {}) || "Wikimedia Commons", page: vi.descriptionurl};
+}
+function commonsVideo(page){
+  const vi = page.videoinfo && page.videoinfo[0]; if(!vi) return null;
+  const ders = (vi.derivatives || []).filter(d => /video/.test(d.type || ""));
+  const pick = k => ders.find(d => (d.transcodekey || "").startsWith(k));
+  const srcs = [pick("480p"), pick("360p"), pick("720p")].filter(Boolean).map(d => ({src: d.src, type: (d.type || "").split(";")[0]}));
+  if(!srcs.length) srcs.push({src: vi.url, type: ""});
+  return {sources: srcs, poster: vi.thumburl, title: cleanTitle(page.title), credit: creditOf(vi.extmetadata || {}) || "Wikimedia Commons", page: vi.descriptionurl};
+}
+async function commonsSearch(term, kind, limit){
+  const q = `"${term}" filetype:${kind}`;
+  const j = await getJSON(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=${limit}&gsrsearch=${encodeURIComponent(q)}&prop=videoinfo&viprop=url|derivatives|extmetadata&viurlwidth=640&format=json&origin=*`);
+  const pages = j.query ? Object.values(j.query.pages).sort((a, b) => (a.index || 0) - (b.index || 0)) : [];
+  return pages.map(kind === "audio" ? commonsAudio : commonsVideo).filter(Boolean);
+}
 async function media(sp){
   const c = MEDIA[sp.id];
-  if(c && Date.now() - c.t < 14*DAYMS) return c;
-  const out = {t: Date.now()};
+  if(c && Date.now() - c.t < 7*DAYMS) return c;
+  const out = {t: Date.now(), sounds: [], videos: []};
+  const seen = new Set(), addSound = x => { if(x && x.url && !seen.has(x.url) && out.sounds.length < 4){ seen.add(x.url); out.sounds.push(x); } };
+  // photo
   try{
     const sum = await getJSON(`https://en.wikipedia.org/api/rest_v1/page/summary/${sp.wiki}`);
     out.thumb = sum.thumbnail && sum.thumbnail.source;
-    out.page = sum.content_urls && sum.content_urls.desktop.page;
     const orig = sum.originalimage && sum.originalimage.source;
     if(orig){
-      const file = decodeURIComponent(orig.split("/").pop());
-      out.file = file;
       try{
-        const j = await getJSON(`https://commons.wikimedia.org/w/api.php?action=query&titles=File:${encodeURIComponent(file)}&prop=imageinfo&iiprop=extmetadata|url&iiurlwidth=1100&format=json&origin=*`);
+        const j = await getJSON(`https://commons.wikimedia.org/w/api.php?action=query&titles=File:${encodeURIComponent(decodeURIComponent(orig.split("/").pop()))}&prop=imageinfo&iiprop=extmetadata|url&iiurlwidth=1100&format=json&origin=*`);
         const pg = Object.values(j.query.pages)[0], ii = pg.imageinfo && pg.imageinfo[0];
-        if(ii){ out.img = ii.thumburl || ii.url; out.imgPage = ii.descriptionurl; const m = ii.extmetadata || {};
-          out.credit = [stripTags(m.Artist && m.Artist.value), m.LicenseShortName && m.LicenseShortName.value].filter(Boolean).join(" · "); }
+        if(ii){ out.img = ii.thumburl || ii.url; out.imgPage = ii.descriptionurl; out.credit = creditOf(ii.extmetadata || {}); }
       }catch(e){}
     }
   }catch(e){}
+  // hand-picked public-domain recordings first
+  for(const x of (sp.media && sp.media.sounds) || []) addSound(Object.assign({type: "audio/mpeg"}, x));
+  // Wikidata's featured recording for the species
   try{
     const wd = await getJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&sites=enwiki&titles=${sp.wiki}&props=claims&format=json&origin=*`);
-    const ent = Object.values(wd.entities)[0], cl = ent && ent.claims && ent.claims.P51;
-    const fn = cl && cl[0] && cl[0].mainsnak.datavalue && cl[0].mainsnak.datavalue.value;
-    if(fn){
+    const ent = Object.values(wd.entities)[0], cl = (ent && ent.claims && ent.claims.P51) || [];
+    for(const c of cl.slice(0, 2)){
+      const fn = c.mainsnak.datavalue && c.mainsnak.datavalue.value; if(!fn) continue;
       const j = await getJSON(`https://commons.wikimedia.org/w/api.php?action=query&titles=File:${encodeURIComponent(fn)}&prop=videoinfo&viprop=url|derivatives|extmetadata&format=json&origin=*`);
-      const pg = Object.values(j.query.pages)[0], vi = pg.videoinfo && pg.videoinfo[0];
-      if(vi){
-        const ders = vi.derivatives || [];
-        const mp3 = ders.find(d => /mp3|mpeg/.test(d.type || d.transcodekey || ""));
-        out.audio = (mp3 && mp3.src) || vi.url; out.audioType = mp3 ? "audio/mpeg" : "";
-        out.audioPage = vi.descriptionurl; const m = vi.extmetadata || {};
-        out.audioCredit = [stripTags(m.Artist && m.Artist.value), m.LicenseShortName && m.LicenseShortName.value].filter(Boolean).join(" · ");
-      }
+      addSound(commonsAudio(Object.values(j.query.pages)[0]));
     }
   }catch(e){}
-  if(out.img || out.thumb){ MEDIA[sp.id] = out; save("hh_media_v1", MEDIA); }
+  // Commons search by scientific and common names
+  const terms = (sp.media && sp.media.terms) || [sp.name];
+  for(const t of terms){ if(out.sounds.length >= 4) break; try{ (await commonsSearch(t, "audio", 6)).forEach(addSound); }catch(e){} }
+  const vseen = new Set();
+  for(const t of terms){ if(out.videos.length >= 3) break; try{ for(const v of await commonsSearch(t, "video", 5)){ if(!vseen.has(v.page) && out.videos.length < 3){ vseen.add(v.page); out.videos.push(v); } } }catch(e){} }
+  if(out.img || out.thumb || out.sounds.length){ MEDIA[sp.id] = out; save("hh_media_v2", MEDIA); }
   return out;
 }
 
@@ -383,8 +427,15 @@ function openSpecies(sp){
   const pill = el("span","pill "+(sp.ecall ? "ok" : "bad"), sp.ecall ? "Electronic calls: LEGAL" : "Electronic calls: ILLEGAL");
   snd.firstChild.append(el("div","mid","Sound"), pill);
   snd.append(el("div","sub",sp.ecallNote));
-  const sndBody = el("div","empty","Looking for a recording…"); snd.append(sndBody);
+  const sndBody = el("div","empty","Looking for recordings…"); snd.append(sndBody);
   b.append(snd);
+  const vid = el("div","card"); vid.append(el("div","mid","Video"));
+  const vidBody = el("div","empty","Looking for videos…"); vid.append(vidBody);
+  const yt = el("div","row");
+  const ytl = (label, q) => { const a = el("a","btn",label); a.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(q); a.target = "_blank"; a.rel = "noopener"; return a; };
+  yt.append(ytl("▶ " + sp.short + " in the wild", sp.name + " in the wild"), ytl("▶ How to hunt " + sp.short.toLowerCase(), "how to hunt " + sp.name.toLowerCase()));
+  vid.append(yt);
+  b.append(vid);
   // seasons
   const sc = el("div","card"); sc.append(el("div","mid","Seasons " + SEASON_YEAR.label));
   const sl = el("div","seasons");
@@ -423,14 +474,28 @@ function openSpecies(sp){
     credit.textContent = "";
     if(md.credit || md.imgPage){ credit.append("Photo: " + (md.credit || "Wikimedia Commons") + " "); if(md.imgPage){ const a = el("a",null,"(source)"); a.href = md.imgPage; a.target = "_blank"; a.rel = "noopener"; credit.append(a); } }
     sndBody.textContent = "";
-    if(md.audio){
-      const au = document.createElement("audio"); au.controls = true; au.preload = "none";
-      const src = document.createElement("source"); src.src = md.audio; if(md.audioType) src.type = md.audioType; au.append(src);
-      sndBody.append(au);
-      const cr = el("div","credit","Recording: " + (md.audioCredit || "Wikimedia Commons") + " ");
-      if(md.audioPage){ const a = el("a",null,"(source)"); a.href = md.audioPage; a.target = "_blank"; a.rel = "noopener"; cr.append(a); }
-      sndBody.append(cr, el("div","fine","For learning and identification. Playing recordings to attract game is illegal unless the badge above says electronic calls are legal."));
+    if(md.sounds && md.sounds.length){
+      for(const x of md.sounds){
+        const w = el("div","clip"); w.append(el("div","cliptitle",x.title));
+        const au = document.createElement("audio"); au.controls = true; au.preload = "none";
+        const src = document.createElement("source"); src.src = x.url; if(x.type) src.type = x.type; au.append(src);
+        const cr = el("div","credit",(x.credit || "Wikimedia Commons") + " ");
+        if(x.page){ const a = el("a",null,"(source)"); a.href = x.page; a.target = "_blank"; a.rel = "noopener"; cr.append(a); }
+        w.append(au, cr); sndBody.append(w);
+      }
+      sndBody.append(el("div","fine", sp.ecall ? "These are field recordings for learning. For calling, an electronic caller or a Bluetooth speaker carries far better than a phone speaker." : "For learning and identification only. Playing recordings to attract this species is illegal in NC."));
     } else sndBody.append(el("div","empty","No openly licensed recording found for this species yet."));
+    vidBody.textContent = "";
+    if(md.videos && md.videos.length){
+      for(const x of md.videos){
+        const w = el("div","clip"); w.append(el("div","cliptitle",x.title));
+        const v = document.createElement("video"); v.controls = true; v.preload = "none"; v.playsInline = true; if(x.poster) v.poster = x.poster;
+        for(const s2 of x.sources){ const so = document.createElement("source"); so.src = s2.src; if(s2.type) so.type = s2.type; v.append(so); }
+        const cr = el("div","credit",(x.credit || "Wikimedia Commons") + " ");
+        if(x.page){ const a = el("a",null,"(source)"); a.href = x.page; a.target = "_blank"; a.rel = "noopener"; cr.append(a); }
+        w.append(v, cr); vidBody.append(w);
+      }
+    } else vidBody.textContent = "No openly licensed video found here yet. Try the YouTube links below.";
   });
 }
 

@@ -134,7 +134,22 @@ hr.soft{border:0;border-top:1px solid var(--line);margin:4px 0}
 .season{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .season:last-child{border-bottom:0}
 .season .d{font-family:var(--mono);font-size:14px;text-align:right}
-audio{width:100%}
+audio,video{width:100%;max-width:100%;border-radius:10px;background:#0c0a07}
+.clip{display:grid;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.clip:last-of-type{border-bottom:0}
+.cliptitle{font-weight:600;font-size:15px}
+.fc{gap:0}
+.fcrow{border-bottom:1px solid var(--line)}
+.fcrow:last-of-type{border-bottom:0}
+.fcrow summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) 34px 52px;grid-template-areas:"name ico temp" "desc desc desc" "meta meta meta";gap:2px 8px;align-items:center;padding:10px 0}
+.fcrow summary::-webkit-details-marker{display:none}
+.fcname{grid-area:name;font-weight:700}
+.fcico{grid-area:ico;font-size:24px;text-align:center}
+.fctemp{grid-area:temp;font-size:20px;font-weight:600;text-align:right}
+.fcdesc{grid-area:desc;color:var(--mute);font-size:14px;min-width:0}
+.fcmeta{grid-area:meta;font-size:12px;color:var(--mute)}
+.fcrow[open] summary .fcname{color:var(--accent)}
+.fcdetail{margin:0 0 12px;font-size:15px}
 
 /* log */
 .tally{display:grid;gap:10px}
