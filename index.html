@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#16130e">
 <meta name="description" content="Free hunting companion for North Carolina: legal shooting light, wind and scent, open seasons, species guides, harvest log with trophy cards, and an emergency signal.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hunt Hero">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Hunt Hero</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@600;800&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
@@ -193,6 +200,14 @@ canvas.card-preview{width:100%;height:auto;border-radius:14px;max-width:100%}
 .strobe-layer button{font:800 22px var(--body);padding:18px 26px;border-radius:14px;border:3px solid #888;background:#222;color:#fff}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--fg);color:var(--bg);font-weight:700;padding:12px 18px;border-radius:12px;max-width:calc(100% - 32px)}
 .notice{border-left:6px solid var(--warn);background:var(--panel);border-radius:12px;padding:12px 14px;font-size:15px}
+/* install as an app */
+#installSlot:empty{display:none}
+#installSlot{margin-bottom:12px}
+.install{border-color:var(--accent);grid-template-columns:auto 1fr;align-items:center;column-gap:14px}
+.install img{width:52px;height:52px;border-radius:14px}
+.install .t{font-weight:700;font-size:18px;line-height:1.2}
+.install .row{grid-column:1/-1}
+.install .btn{flex:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -205,6 +220,7 @@ canvas.card-preview{width:100%;height:auto;border-radius:14px;max-width:100%}
 </header>
 
 <main class="wrap">
+  <div id="installSlot"></div>
   <section class="view" id="v-today" aria-label="Today"></section>
   <section class="view" id="v-species" aria-label="Species" hidden></section>
   <section class="view" id="v-log" aria-label="Harvest log" hidden></section>

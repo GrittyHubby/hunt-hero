@@ -72,6 +72,7 @@ function show(v){
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.v === v)));
   for(const id of ["today","species","log","sos"]) $("v-"+id).hidden = id !== v;
   ({today:renderToday, species:renderSpecies, log:renderLog, sos:renderSOS})[v]();
+  renderInstall();
   window.scrollTo({top:0});
   if(v !== "sos") stopGeoWatch();
 }
@@ -892,7 +893,42 @@ function stopStrobe(){
 $("strobeStop").onclick = stopStrobe;
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && (whistleOn || strobeOn)) keepAwake(true); });
 
+/* ---------- install as an app ---------- */
+const VIEWS = ["today","species","log","sos"];
+const STANDALONE = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let installEvt = null;
+if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")){
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+// installed apps ask Chrome to protect the harvest log from automatic storage cleanup
+if(STANDALONE && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; renderInstall(); });
+window.addEventListener("appinstalled", () => { installEvt = null; renderInstall(); toast("Installed. Hunt Hero is on your home screen."); });
+function renderInstall(){
+  const slot = $("installSlot"); slot.textContent = "";
+  if(STANDALONE || current !== "today") return;
+  if(Date.now() < load("hh_install_snooze", 0)) return;
+  if(!installEvt && !IOS) return;
+  const c = el("div","card install");
+  const img = el("img"); img.src = "icons/icon-192.png"; img.alt = "";
+  const t = el("div"); t.append(el("div","t","Put Hunt Hero on your home screen"),
+    el("div","sub", IOS ? "In Safari, tap Share (the square with the arrow), then Add to Home Screen." : "Opens like an app, and the log, seasons and SOS work with no signal."));
+  const r = el("div","row");
+  if(installEvt){
+    const go = el("button","btn primary","Install");
+    go.onclick = async () => { const ev = installEvt; installEvt = null; ev.prompt(); try{ await ev.userChoice; }catch(e){} renderInstall(); };
+    r.append(go);
+  }
+  const no = el("button","btn","Not now");
+  no.onclick = () => { save("hh_install_snooze", Date.now() + 30*DAYMS); renderInstall(); };
+  r.append(no);
+  c.append(img, t, r); slot.append(c);
+}
+window.addEventListener("offline", () => toast("You're offline. Legal light, seasons, your log and SOS still work."));
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if(VIEWS.includes(h) && h !== current) show(h); });
+
 /* ---------- boot ---------- */
 saveSettings();
-show(location.hash === "#sos" ? "sos" : "today");
+show(VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "today");
 setInterval(() => { if(current === "today" && $("sheet").hidden && document.visibilityState === "visible") renderToday(); }, 60000);

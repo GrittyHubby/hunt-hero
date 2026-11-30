@@ -4,6 +4,8 @@ A free hunting companion for North Carolina. No account, no ads, and your harves
 
 **Open it:** https://grittyhubby.github.io/hunt-hero/
 
+**Install it:** on Android, open the link in Chrome and tap **Install** (or ⋮ → Install app). On iPhone, open it in Safari, tap Share, then Add to Home Screen. Once installed, the log, seasons, species guides and SOS work with no signal.
+
 - **Legal shooting light**: a live countdown for your exact GPS spot
 - **Wind & scent**: which way your scent drifts, plus 12-hour wind shifts (National Weather Service)
 - **Open today**: what's in season in your county right now, and what opens soon
